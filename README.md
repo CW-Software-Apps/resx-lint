@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/nuget/dt/ResxLint?color=00bcd4&label=downloads)](https://www.nuget.org/packages/ResxLint)
 [![CI](https://img.shields.io/github/actions/workflow/status/CW-Software-Apps/resx-lint/ci.yml?label=CI)](https://github.com/CW-Software-Apps/resx-lint/actions)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/wagenheimer)
 
 **resx-lint** is more than a localization checker — it is a complete .resx quality and productivity tool for .NET apps.
 
