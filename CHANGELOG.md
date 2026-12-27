@@ -4,6 +4,8 @@ All notable changes to resx-lint. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-27
+
 ### Added
 - `TRANS010` (warning): a key read through a string localizer, such as `L["Key"]`, is missing from the base `.resx`, so users would see the key itself. **It counts for `--fail-on-warnings`**, so a build using that option may start to fail. `KeyUsageScanner.cs` (617c3dc)
 - Razor files (`.razor`, `.cshtml`) are checked, along with `{x:Static prefix:Class.Key}` and `{prefix:Translate Key}` with any prefix. Before, only `maui:` and `localize:` were read. `KeyUsageScanner.cs` (617c3dc)
