@@ -24,12 +24,12 @@ class WebStartup
             options.ListenLocalhost(port);
         });
 
-        builder.Services.AddCors();
         builder.Services.AddSignalR();
 
         var app = builder.Build();
 
-        app.UseCors(c => c.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+        // No CORS on purpose: the page is served from here, so no other origin needs access.
+        app.Use(LocalRequestGuard.Invoke);
         app.UseDefaultFiles();
         app.UseStaticFiles();
 

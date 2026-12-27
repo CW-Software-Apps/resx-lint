@@ -91,8 +91,11 @@ record AiProviderInfo(
 
 record AiTranslateResult(
     bool Success,
-    string[]? Translations,
-    string? Error
+    // Same order and length as the texts sent; null where the answer was empty or rejected.
+    string?[]? Translations,
+    string? Error,
+    // One readable line per text rejected for broken placeholders.
+    string[]? Rejected = null
 );
 
 record ProjectResxInfo(

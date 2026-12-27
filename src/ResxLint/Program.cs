@@ -353,7 +353,7 @@ static void PrintHelp()
           --project-dir <dir>     Project root directory (where .xaml and .cs files live)
           --resx-file <path>      Path to the base .resx file (e.g. Resources/AppResources.resx)
           --what-if               Preview changes without writing any files
-          --fail-on-warnings      Treat TRANS006/TRANS007 as fatal errors
+          --fail-on-warnings      Treat every warning (TRANS006, TRANS007, TRANS010...) as an error
           --quiet                 Suppress OK and INFO messages
           --serve, -s             Start web UI dashboard
           --port <port>           Web UI port (default: 7950)
@@ -365,8 +365,8 @@ static void PrintHelp()
         Refuses outright if a case-variant of the key already exists (the #1 way AI
         sessions silently break localization — see TRANS009), and always writes the base
         .resx + every sibling language .resx + the Designer.cs property in one call, so a
-        forgotten language file or missing property can't happen. See README.md → "For AI
-        agents" for the full guide and worked examples.
+        forgotten language file or missing property can't happen. See docs/AI-AGENTS.md
+        for the full guide and worked examples.
 
           resx-lint add-key <Key> --resx-file <path> --value "<base text>" [options]
 
@@ -388,7 +388,7 @@ static void PrintHelp()
           resx-lint remove-key <Key> --resx-file <path> [options]
 
           --project-dir <dir>      If given, refuses to remove a key still referenced in
-                                   any .xaml/.cs under this directory (safety check).
+                                   any .xaml/.cs/.razor/.cshtml under this directory (safety check).
                                    Omit it to skip the check (e.g. resx-only workspaces).
           --force                  Remove even if --project-dir found live references.
           --what-if                Preview: report what would be removed, write nothing.
@@ -501,7 +501,7 @@ static int RunAddKey(string[] args)
     Console.WriteLine("Use it as:");
     Console.ForegroundColor = ConsoleColor.White;
     Console.WriteLine($"  XAML: {{maui:Translate {result.Key}}}");
-    Console.WriteLine($"  C#:   AppResources.{result.Key}");
+    Console.WriteLine($"  C#:   {KeyUsageScanner.ClassNameOf(resxFile)}.{result.Key}");
     Console.ResetColor();
 
     return 0;

@@ -18,7 +18,7 @@ class TranslationService
     [
         new("openai",     "OpenAI",            "https://api.openai.com/v1/chat/completions",              "gpt-4.1-mini",       "https://platform.openai.com/api-keys", true),
         new("gemini",     "Google Gemini",     "https://generativelanguage.googleapis.com/v1beta/models/{0}:generateContent?key={1}", "gemini-2.5-flash", "https://aistudio.google.com/apikey", true),
-        new("claude",     "Anthropic Claude",  "https://api.anthropic.com/v1/messages",                    "claude-sonnet-4-6-20250217", "https://console.anthropic.com/", true),
+        new("claude",     "Anthropic Claude",  "https://api.anthropic.com/v1/messages",                    "claude-sonnet-4-6", "https://console.anthropic.com/", true),
         new("deepseek",   "DeepSeek",          "https://api.deepseek.com/chat/completions",                "deepseek-chat",     "https://platform.deepseek.com/api_keys"),
         new("openrouter", "OpenRouter",        "https://openrouter.ai/api/v1/chat/completions",            "openai/gpt-4.1-mini", "https://openrouter.ai/keys"),
         new("groq",       "Groq",              "https://api.groq.com/openai/v1/chat/completions",          "llama-3.3-70b-versatile", "https://console.groq.com/keys"),
@@ -103,6 +103,9 @@ class TranslationService
         return raw;
     }
 
+    static AiTranslateResult ParseAndValidate(AiTranslateRequest req, string answer) =>
+        TranslationValidator.Validate(req.Texts, JsonSerializer.Deserialize<string?[]>(CleanJsonResponse(answer)));
+
     static AiProviderInfo? GetProvider(string id)
     {
         var providers = GetSupportedProviders();
@@ -142,8 +145,7 @@ class TranslationService
             .GetProperty("text")
             .GetString() ?? "[]";
 
-        var translations = JsonSerializer.Deserialize<string[]>(CleanJsonResponse(text));
-        return new(true, translations, null);
+        return ParseAndValidate(req, text);
     }
 
     static async Task<AiTranslateResult> TranslateClaude(AiTranslateRequest req)
@@ -170,13 +172,15 @@ class TranslationService
         var json = await response.Content.ReadAsStringAsync();
         var doc = JsonDocument.Parse(json);
 
+        // The answer is the text block; a model that thinks first puts other block types before it.
         var text = doc.RootElement
-            .GetProperty("content")[0]
-            .GetProperty("text")
-            .GetString() ?? "[]";
+            .GetProperty("content")
+            .EnumerateArray()
+            .Where(block => block.GetProperty("type").GetString() == "text")
+            .Select(block => block.GetProperty("text").GetString())
+            .FirstOrDefault() ?? "[]";
 
-        var translations = JsonSerializer.Deserialize<string[]>(CleanJsonResponse(text));
-        return new(true, translations, null);
+        return ParseAndValidate(req, text);
     }
 
     static async Task<AiTranslateResult> TranslateOpenAiCompatible(AiTranslateRequest req)
@@ -215,7 +219,6 @@ class TranslationService
             .GetProperty("content")
             .GetString() ?? "[]";
 
-        var translations = JsonSerializer.Deserialize<string[]>(CleanJsonResponse(text));
-        return new(true, translations, null);
+        return ParseAndValidate(req, text);
     }
 }

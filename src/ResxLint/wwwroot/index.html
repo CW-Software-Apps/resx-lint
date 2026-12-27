@@ -943,7 +943,7 @@
       </div>
 
       <div id="lintResults" style="display:none">
-        <div id="summaryCards" class="summary-grid" style="margin-bottom:20px"></div>
+        <div id="summaryCards" style="margin-bottom:20px"></div>
 
         <div id="autoFixBar" style="display:none;margin-bottom:16px">
           <div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1943,7 +1943,8 @@ function updateSelectOptions(files) {
 }
 
 // ====== UPDATE CHECK & MODAL ======
-async function checkUpdate() {
+// onStartup: the check made when the page opens, which must not interrupt with a dialog that has nothing to say.
+async function checkUpdate(onStartup = false) {
   const badge = document.getElementById('versionBadge');
   badge.textContent = 'Checking...';
   try {
@@ -1955,7 +1956,7 @@ async function checkUpdate() {
       return;
     }
 
-    openUpdateModal(info);
+    if (info.isUpdateAvailable || !onStartup) openUpdateModal(info);
 
     if (info.isUpdateAvailable) {
       badge.innerHTML = icon('package') + ` ${info.latestVersion} available!`;
@@ -2225,7 +2226,8 @@ async function runLint() {
       conn.on('LintError', err => {
         if (!_lintAborted) reject(new Error(err));
       });
-      conn.invoke('RunLint', { projectDir: dir, resxFile }).catch(reject);
+      // whatIf: an audit only reports. Fixes are written by "Auto-Fix", after its preview is confirmed.
+      conn.invoke('RunLint', { projectDir: dir, resxFile, whatIf: true }).catch(reject);
       setTimeout(() => { if (!_lintAborted) reject(new Error('Audit timed out after 120s')); }, 120000);
     });
 
@@ -2290,11 +2292,13 @@ function renderLintResults(r) {
     const codeLabels = {
       'TRANS001': 'Key not found in base .resx',
       'TRANS002': 'Duplicate key',
-      'TRANS003': 'Designer.cs out of sync',
-      'TRANS004': 'Designer.cs extra key',
-      'TRANS005': 'C# reference not found',
+      'TRANS003': 'Property missing in Designer.cs',
+      'TRANS004': 'Property used in code but not in base .resx',
+      'TRANS005': 'Key in a language file but not in base .resx',
       'TRANS006': 'Missing translation',
       'TRANS007': 'Placeholder in base',
+      'TRANS009': 'Keys that differ only in casing',
+      'TRANS010': 'Localizer key not found in base .resx',
     };
     for (const issue of r.issues) {
       if (!groups.has(issue.code)) {
@@ -2329,7 +2333,7 @@ function renderLintResults(r) {
           : '';
         let openBtn = '';
         if (filterMode && i.key) {
-          openBtn = `<button class="issue-open-btn" onclick="openIssueInTranslate(${JSON.stringify(filterMode)}, ${JSON.stringify(i.key)})" title="Open in Translation Matrix">${icon('globe')} Open in Translate</button>`;
+          openBtn = `<button class="issue-open-btn" onclick="${escHtml(`openIssueInTranslate(${JSON.stringify(filterMode)}, ${JSON.stringify(i.key)})`)}" title="Open in Translation Matrix">${icon('globe')} Open in Translate</button>`;
         }
         issuesHtml += `<div class="issue-item ${sev}">
           <span class="issue-icon">${sevIcon}</span>
@@ -2834,7 +2838,8 @@ function autoResize(el) {
 const _escDiv = document.createElement('div');
 function escHtml(s) {
   _escDiv.textContent = s;
-  return _escDiv.innerHTML;
+  // innerHTML leaves quotes alone, but the result is also used inside double-quoted attributes.
+  return _escDiv.innerHTML.replace(/"/g, '&quot;');
 }
 
 async function confirmDiscard() {
@@ -2863,7 +2868,9 @@ function markDirty(el) {
   updateDirtyUI();
   updateFilterCounts();
   updateMissingBadges();
-  if (currentFilterMode !== 'all') renderEditor();
+  if (td) td.classList.toggle('cell-missing', val.trim() === '');
+  // The table is not rebuilt here even when a filter is on: that replaced the field being typed in, so it lost focus
+  // after one letter. A row that no longer matches stays visible until the filter is applied again.
 }
 
 function updateDirtyUI() {
@@ -3207,6 +3214,11 @@ async function aiTranslateAll() {
             });
           }
           showToast(`Translated ${Object.keys(updates).length} key(s) to ${lang.code}`);
+          // The server refuses texts whose {0}-style placeholders changed; those keys stay untranslated.
+          if (result.rejected && result.rejected.length > 0) {
+            console.warn(`resx-lint: ${lang.code} texts rejected (placeholders changed)`, result.rejected);
+            showToast(`${result.rejected.length} text(s) for ${lang.code} not saved: the AI changed a placeholder`, true);
+          }
         } else {
           showToast(`AI error (${lang.code}): ${result.error || 'unknown'}`, true);
         }
@@ -3226,7 +3238,7 @@ async function aiTranslateAll() {
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('initialLoading').style.display = 'none';
   renderSavedProjects();
-  checkUpdate();
+  checkUpdate(true);
 });
 </script>
 </body>

@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ master ]
   pull_request:
-    branches: [ main ]
+    branches: [ master ]
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +17,8 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Build
-        run: dotnet build src/ResxLint/ResxLint.csproj
+      - name: Test
+        run: dotnet test tests/ResxLint.Tests/ResxLint.Tests.csproj --configuration Release
 
       - name: Self-test (--help)
-        run: dotnet run --project src/ResxLint/ResxLint.csproj -- --help
+        run: dotnet run --project src/ResxLint/ResxLint.csproj --configuration Release -- --help

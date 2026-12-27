@@ -45,7 +45,7 @@ static class RemoveKeyService
 
         if (!string.IsNullOrWhiteSpace(req.ProjectDir) && !req.Force)
         {
-            var usedIn = FindUsages(req.ProjectDir!, target);
+            var usedIn = FindUsages(req.ProjectDir!, req.ResxFile, target);
             if (usedIn.Count > 0)
             {
                 return RemoveKeyResult.Fail(
@@ -75,23 +75,8 @@ static class RemoveKeyService
         return RemoveKeyResult.Ok(target, touched, matchNote);
     }
 
-    static List<string> FindUsages(string projectDir, string key)
-    {
-        var usedIn = new List<string>();
-        var xamlRx = new Regex($@"\{{(?:maui|localize):Translate\s+{Regex.Escape(key)}\}}");
-        var csRx = new Regex($@"\bAppResources\.{Regex.Escape(key)}\b");
-
-        foreach (var f in DirectoryScan.EnumerateFilesPruned(projectDir, "*.xaml"))
-        {
-            if (xamlRx.IsMatch(File.ReadAllText(f))) usedIn.Add(Path.GetFileName(f));
-        }
-        foreach (var f in DirectoryScan.EnumerateFilesPruned(projectDir, "*.cs")
-                     .Where(f => !f.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)))
-        {
-            if (csRx.IsMatch(File.ReadAllText(f))) usedIn.Add(Path.GetFileName(f));
-        }
-        return usedIn;
-    }
+    static List<string> FindUsages(string projectDir, string resxFile, string key) =>
+        new KeyUsageScanner(projectDir, resxFile).FindMentions(key);
 
     static Dictionary<string, string> LoadResxDataOrdinal(string path)
     {

@@ -39,7 +39,7 @@ static class AddKeyService
             return AddKeyResult.Fail(
                 $"Refusing to add '{req.Key}': a case-variant key already exists — '{caseMatch}' = \"{baseData[caseMatch]}\". " +
                 $"This exact scenario ships a silent \"[MISSING: {req.Key}]\" at runtime (see TRANS009). " +
-                $"Use '{{maui:Translate {caseMatch}}}' / 'AppResources.{caseMatch}' with that exact casing instead of adding a new key.");
+                $"Use '{{maui:Translate {caseMatch}}}' / '{KeyUsageScanner.ClassNameOf(req.ResxFile)}.{caseMatch}' with that exact casing instead of adding a new key.");
         }
 
         if (exactMatch != null && !req.Update)
@@ -62,7 +62,7 @@ static class AddKeyService
         }
         else
         {
-            if (!req.WhatIf) InsertDataElement(req.ResxFile, req.Key, req.Value);
+            if (!req.WhatIf) ResxWriter.AppendEntry(req.ResxFile, req.Key, req.Value);
             touched.Add(Path.GetFileName(req.ResxFile));
         }
 
@@ -78,14 +78,14 @@ static class AddKeyService
                 if (!req.WhatIf)
                 {
                     if (alreadyThere) SetDataValue(lf, req.Key, explicitValue);
-                    else InsertDataElement(lf, req.Key, explicitValue);
+                    else ResxWriter.AppendEntry(lf, req.Key, explicitValue);
                 }
                 langResults.Add($"{lang}: \"{explicitValue}\"");
             }
             else if (!alreadyThere)
             {
                 var placeholder = $"[TRANSLATE: {req.Value}]";
-                if (!req.WhatIf) InsertDataElement(lf, req.Key, placeholder);
+                if (!req.WhatIf) ResxWriter.AppendEntry(lf, req.Key, placeholder);
                 langResults.Add($"{lang}: {placeholder} (needs translation)");
             }
             else if (req.Update)
@@ -129,16 +129,6 @@ static class AddKeyService
         return dict;
     }
 
-    static void InsertDataElement(string resxPath, string key, string value)
-    {
-        var content = File.ReadAllText(resxPath, Encoding.UTF8);
-        var insertion = $"""  <data name="{key}" xml:space="preserve">{Environment.NewLine}    <value>{EscapeXml(value)}</value>{Environment.NewLine}  </data>{Environment.NewLine}""";
-        var newContent = content.Contains("</root>")
-            ? content.Replace("</root>", $"{insertion}</root>")
-            : content + insertion; // malformed file without a closing root — append defensively rather than throw
-        File.WriteAllText(resxPath, newContent, Encoding.UTF8);
-    }
-
     static void SetDataValue(string resxPath, string key, string value)
     {
         var doc = XDocument.Load(resxPath);
@@ -148,9 +138,6 @@ static class AddKeyService
         else el.Add(new XElement("value", value));
         doc.Save(resxPath);
     }
-
-    static string EscapeXml(string value) =>
-        value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     static bool DesignerHasProperty(string resxFile, string key)
     {

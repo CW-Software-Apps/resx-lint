@@ -14,7 +14,12 @@ class LintService
     readonly bool _whatIf;
     readonly bool _failOnWarnings;
     readonly List<LintIssue> _issues = [];
+    readonly KeyUsageScanner _scanner;
     int _statsFixed;
+
+    // Reading every source file is the slow part of a run and three steps need it, so it happens once.
+    List<KeyUsage>? _usagesCache;
+    List<KeyUsage> Usages => _usagesCache ??= _scanner.Scan();
 
     public string SessionId { get; } = Guid.NewGuid().ToString("N")[..12];
     public IReadOnlyList<LintIssue> Issues => _issues;
@@ -31,24 +36,23 @@ class LintService
         _resxFile = Path.GetFullPath(request.ResxFile);
         _whatIf = request.WhatIf;
         _failOnWarnings = request.FailOnWarnings;
+        _scanner = new KeyUsageScanner(_projectDir, _resxFile);
     }
 
     public LintResult Run()
     {
-        Emit(1, 7, "Checking for duplicate keys...");
+        Emit(1, 6, "Checking for duplicate keys...");
         Step1_Duplicates();
-        Emit(2, 7, "Checking for case-only duplicate keys...");
+        Emit(2, 6, "Checking for case-only duplicate keys...");
         Step1b_CaseInsensitiveDuplicates();
-        Emit(3, 7, $"Loading base .resx...");
+        Emit(3, 6, $"Loading base .resx...");
         var (baseData, resxSet) = Step2_LoadBase();
-        Emit(4, 7, "Checking language files...");
+        Emit(4, 6, "Checking language files...");
         Step3_LanguageFiles(baseData, resxSet);
-        Emit(5, 7, "Validating XAML references...");
-        Step4_XamlReferences(resxSet);
-        Emit(6, 7, "Validating C# references...");
-        Step5_CSharpReferences(resxSet);
-        Emit(7, 7, "Checking Designer.cs...");
-        Step6_DesignerCs(resxSet);
+        Emit(5, 6, "Validating key usage in XAML, C# and Razor...");
+        Step4_KeyReferences(resxSet);
+        Emit(6, 6, "Checking Designer.cs...");
+        Step5_DesignerCs(resxSet);
 
         var resxDir = Path.GetDirectoryName(_resxFile)!;
         var resxBaseName = Path.GetFileNameWithoutExtension(_resxFile);
@@ -83,24 +87,12 @@ class LintService
         var resxFiles = EnumerateFiles(_projectDir, "*.resx");
         foreach (var rf in resxFiles)
         {
-            var content = File.ReadAllText(rf, Encoding.UTF8);
             var rel = Rel(rf);
-            var blockRx = new Regex(@"(?s)<data name=""([^""]+)""[^>]*>\s*<value>(.*?)</value>");
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var dupes = new List<string>();
-
-            foreach (Match m in blockRx.Matches(content))
-            {
-                var key = m.Groups[1].Value;
-                if (!seen.Add(key)) dupes.Add(key);
-            }
-
+            var dupes = ResxWriter.FindDuplicateKeys(rf);
             if (dupes.Count == 0) continue;
 
-            var uniqueDupes = dupes.Distinct().ToList();
-            foreach (var key in uniqueDupes)
+            foreach (var (key, count) in dupes)
             {
-                var count = blockRx.Matches(content).Count(m => m.Groups[1].Value == key);
                 _issues.Add(new LintIssue("TRANS002", "warning", rel, 0, key,
                     $"Duplicate key '{key}' — found {count} times. Extra occurrences will be removed.",
                     CanAutoFix: true,
@@ -109,14 +101,8 @@ class LintService
 
             if (!_whatIf)
             {
-                var seenOnReplace = new HashSet<string>(StringComparer.Ordinal);
-                var newContent = blockRx.Replace(content, m =>
-                {
-                    var k = m.Groups[1].Value;
-                    return seenOnReplace.Add(k) ? m.Value : string.Empty;
-                });
-                File.WriteAllText(rf, newContent, Encoding.UTF8);
-                _statsFixed += uniqueDupes.Count;
+                ResxWriter.RemoveDuplicateEntries(rf);
+                _statsFixed += dupes.Count;
             }
         }
     }
@@ -128,8 +114,7 @@ class LintService
     /// is exactly the class of bug that silently ships a "[MISSING: Key]" placeholder at runtime
     /// whenever a XAML/C# reference happens to use the *other* casing than the one a teammate (or
     /// an AI session) used when they last touched that translation. Resolution needs to know which
-    /// variant is actually referenced, so this runs a lightweight usage scan (same regexes as
-    /// Step4/Step5) rather than guessing from spelling alone.
+    /// variant is actually referenced, so this uses the same usage scan as Step4 rather than guessing from spelling alone.
     /// </summary>
     void Step1b_CaseInsensitiveDuplicates()
     {
@@ -141,37 +126,38 @@ class LintService
 
         if (groups.Count == 0) return;
 
-        var resxFiles = EnumerateFiles(_projectDir, "*.resx").ToList();
-        var xamlContents = EnumerateFiles(_projectDir, "*.xaml")
-            .Select(f => File.ReadAllText(f, Encoding.UTF8)).ToList();
-        var csContents = EnumerateFiles(_projectDir, "*.cs")
-            .Where(f => !f.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
-            .Select(f => File.ReadAllText(f, Encoding.UTF8)).ToList();
-
-        bool IsUsed(string key)
-        {
-            var xamlRx = new Regex($@"\{{(?:maui|localize):Translate\s+{Regex.Escape(key)}\}}");
-            if (xamlContents.Any(c => xamlRx.IsMatch(c))) return true;
-            var csRx = new Regex($@"\bAppResources\.{Regex.Escape(key)}\b");
-            return csContents.Any(c => csRx.IsMatch(c));
-        }
+        // Only this .resx and its languages: another .resx in the project may use the same key name.
+        var resxFiles = Directory.GetFiles(Path.GetDirectoryName(_resxFile)!, $"{_scanner.ClassName}.*.resx")
+            .Prepend(_resxFile).ToList();
+        var usedKeys = Usages.Select(u => u.Key).ToHashSet(StringComparer.Ordinal);
 
         var rel = Rel(_resxFile);
 
         foreach (var group in groups)
         {
             var variants = group.ToList();
-            var used = variants.Where(IsUsed).ToList();
+            var used = variants.Where(usedKeys.Contains).ToList();
 
             if (used.Count == 1)
             {
                 var keep = used[0];
                 foreach (var key in variants.Where(v => v != keep))
                 {
+                    // Deleting is only safe when nothing at all mentions the key, not even through an unknown helper.
+                    var mentions = _scanner.FindMentions(key);
+                    if (mentions.Count > 0)
+                    {
+                        _issues.Add(new LintIssue("TRANS009", "warning", rel, 0, key,
+                            $"Key '{key}' is a case-only duplicate of '{keep}' and may still be used in {mentions[0]}. " +
+                            $"Check it, then run remove-key on the one to drop.",
+                            CanAutoFix: false));
+                        continue;
+                    }
+
                     _issues.Add(new LintIssue("TRANS009", "warning", rel, 0, key,
                         $"Key '{key}' is a case-only duplicate of '{keep}' and is never referenced (only '{keep}' is). Removing it.",
                         CanAutoFix: true,
-                        FixDescription: $"Remove unused case-duplicate '{key}' from all .resx files and Designer.cs (keeping '{keep}')"));
+                        FixDescription: $"Remove unused case-duplicate '{key}' from this .resx, its language files and Designer.cs (keeping '{keep}')"));
 
                     if (!_whatIf)
                     {
@@ -188,7 +174,7 @@ class LintService
                 // one to delete could silently break a real, working binding. Flag every variant
                 // and let a human (or an AI reading this output) pick — never auto-fix here.
                 var reason = used.Count == 0
-                    ? "neither is referenced in any .xaml/.cs file — probably dead, but pick one to keep"
+                    ? "neither is referenced in any .xaml/.cs/.razor/.cshtml file — probably dead, but pick one to keep"
                     : $"more than one is referenced ({string.Join(", ", used)}) — merge those usages onto a single key first";
                 foreach (var key in variants)
                 {
@@ -259,7 +245,6 @@ class LintService
             var onlyInLang = langData.Keys.Where(k => !resxSet.Contains(k)).ToList();
             if (onlyInLang.Count > 0)
             {
-                var baseContent = File.ReadAllText(_resxFile, Encoding.UTF8);
                 foreach (var key in onlyInLang)
                 {
                     var langValue = langData[key];
@@ -270,16 +255,11 @@ class LintService
 
                     if (!_whatIf)
                     {
-                        var insertion = $"""  <data name="{key}" xml:space="preserve">{Environment.NewLine}    <value>[TRANSLATE: {langValue}]</value>{Environment.NewLine}  </data>{Environment.NewLine}""";
-                        baseContent = baseContent.Replace("</root>", $"{insertion}</root>");
+                        ResxWriter.AppendEntry(_resxFile, key, $"[TRANSLATE: {langValue}]");
                         resxSet.Add(key);
                         baseData[key] = $"[TRANSLATE: {langValue}]";
                         _statsFixed++;
                     }
-                }
-                if (!_whatIf)
-                {
-                    File.WriteAllText(_resxFile, baseContent, Encoding.UTF8);
                 }
             }
 
@@ -301,64 +281,56 @@ class LintService
         }
     }
 
-    void Step4_XamlReferences(HashSet<string> resxSet)
+    /// <summary>
+    /// Reports keys used in the source that do not exist in the base .resx. XAML and generated properties break on
+    /// screen or at compile time, so they are fatal. A string localizer falls back to showing the key itself, so a
+    /// missing one is a warning (fatal only with --fail-on-warnings).
+    /// </summary>
+    void Step4_KeyReferences(HashSet<string> resxSet)
     {
-        var xamlFiles = EnumerateFiles(_projectDir, "*.xaml");
-        var xamlRx = new Regex(@"\{(?:maui|localize):Translate\s+([\w\.]+)\}", RegexOptions.Compiled);
+        var missing = Usages.Where(u => !u.Ambiguous && !resxSet.Contains(u.Key)).ToList();
+        if (missing.Count == 0) return;
 
-        foreach (var file in xamlFiles)
+        var otherKeys = KeysInOtherResxFiles();
+
+        foreach (var usage in missing)
         {
-            var content = File.ReadAllText(file, Encoding.UTF8);
-            var rel = Rel(file);
+            // {x:Translate Key} and L["Key"] do not say which .resx they read. Class.Key does.
+            if (usage.Kind != KeyUsageKind.GeneratedProperty && otherKeys.Contains(usage.Key)) continue;
 
-            foreach (Match m in xamlRx.Matches(content))
+            var (code, severity, message) = usage.Kind switch
             {
-                var key = m.Groups[1].Value;
-                var line = GetLineNumber(content, m.Index);
+                KeyUsageKind.Xaml => ("TRANS001", "fatal", $"Translation key '{usage.Key}' not found in base .resx."),
+                KeyUsageKind.GeneratedProperty => ("TRANS004", "fatal",
+                    $"Property '{_scanner.ClassName}.{usage.Key}' not found in base .resx."),
+                _ => ("TRANS010", "warning",
+                    $"Localizer key '{usage.Key}' not found in base .resx — the key itself will be shown to the user.")
+            };
 
-                if (!resxSet.Contains(key))
-                {
-                    var similar = FindSimilarKeys(key, resxSet);
-                    _issues.Add(new LintIssue("TRANS001", "fatal", rel, line, key,
-                        $"Translation key '{key}' not found in base .resx.",
-                        SimilarKeys: similar.Length > 0 ? similar : null));
-                }
-            }
+            var similar = FindSimilarKeys(usage.Key, resxSet);
+            _issues.Add(new LintIssue(code, severity, Rel(usage.File), usage.Line, usage.Key, message,
+                SimilarKeys: similar.Length > 0 ? similar : null));
         }
     }
 
-    void Step5_CSharpReferences(HashSet<string> resxSet)
+    /// <summary>Keys of every other .resx in the project; the language files of this one are left out.</summary>
+    HashSet<string> KeysInOtherResxFiles()
     {
-        var csFiles = EnumerateFiles(_projectDir, "*.cs")
-            .Where(f => !f.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase));
-        var csRx = new Regex(@"\bAppResources\.([A-Z][A-Za-z0-9_]+)\b", RegexOptions.Compiled);
-        var infraKeys = new HashSet<string>(["ResourceManager", "Culture", "resourceCulture", "resourceMan"], StringComparer.Ordinal);
-
-        foreach (var file in csFiles)
-        {
-            var content = File.ReadAllText(file, Encoding.UTF8);
-            if (!content.Contains("AppResources")) continue;
-
-            var rel = Rel(file);
-
-            foreach (Match m in csRx.Matches(content))
-            {
-                var key = m.Groups[1].Value;
-                if (infraKeys.Contains(key)) continue;
-                var line = GetLineNumber(content, m.Index);
-
-                if (!resxSet.Contains(key))
-                {
-                    var similar = FindSimilarKeys(key, resxSet);
-                    _issues.Add(new LintIssue("TRANS004", "fatal", rel, line, key,
-                        $"Property 'AppResources.{key}' not found in base .resx.",
-                        SimilarKeys: similar.Length > 0 ? similar : null));
-                }
-            }
-        }
+        var ownFamily = Path.Combine(Path.GetDirectoryName(_resxFile)!, _scanner.ClassName + ".");
+        return EnumerateFiles(_projectDir, "*.resx")
+            .Where(f => !Path.GetFullPath(f).StartsWith(ownFamily, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(KeysOrNone)
+            .ToHashSet(StringComparer.Ordinal);
     }
 
-    void Step6_DesignerCs(HashSet<string> resxSet)
+    /// <summary>A broken .resx that is not the one being linted (e.g. a template) must not stop this run.</summary>
+    static IEnumerable<string> KeysOrNone(string resxPath)
+    {
+        try { return LoadResxData(resxPath).Keys; }
+        catch (System.Xml.XmlException) { return []; }
+    }
+
+    void Step5_DesignerCs(HashSet<string> resxSet)
     {
         var designerFile = Path.ChangeExtension(_resxFile, "Designer.cs");
         if (!File.Exists(designerFile)) return;
@@ -514,9 +486,6 @@ class LintService
 
     static IEnumerable<string> EnumerateFiles(string root, string pattern)
         => DirectoryScan.EnumerateFilesPruned(root, pattern);
-
-    static int GetLineNumber(string content, int charIndex)
-        => content[..Math.Min(charIndex, content.Length)].Count(c => c == '\n') + 1;
 
     static string[] FindSimilarKeys(string key, IEnumerable<string> keys, int max = 3)
     {
