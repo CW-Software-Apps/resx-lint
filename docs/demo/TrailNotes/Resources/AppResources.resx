@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>TrailNotes</value>
+  </data>
+  <data name="HomeWelcome" xml:space="preserve">
+    <value>Welcome back, {0}!</value>
+  </data>
+  <data name="HomeNextHike" xml:space="preserve">
+    <value>Your next hike</value>
+  </data>
+  <data name="HomeNoHikes" xml:space="preserve">
+    <value>No hikes planned yet</value>
+  </data>
+  <data name="TrailDistance" xml:space="preserve">
+    <value>Distance: {0:N1} km</value>
+  </data>
+  <data name="TrailElevation" xml:space="preserve">
+    <value>Elevation gain</value>
+  </data>
+  <data name="TrailDifficulty" xml:space="preserve">
+    <value>Difficulty</value>
+  </data>
+  <data name="TrailEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="TrailModerate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="TrailHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="TrailStart" xml:space="preserve">
+    <value>Start hike</value>
+  </data>
+  <data name="TrailFinish" xml:space="preserve">
+    <value>Finish hike</value>
+  </data>
+  <data name="NoteAdd" xml:space="preserve">
+    <value>Add note</value>
+  </data>
+  <data name="NotePhoto" xml:space="preserve">
+    <value>Attach a photo</value>
+  </data>
+  <data name="NoteSaved" xml:space="preserve">
+    <value>Note saved at {0:t}</value>
+  </data>
+  <data name="NoteDeleteConfirm" xml:space="preserve">
+    <value>Delete this note?</value>
+  </data>
+  <data name="WeatherTitle" xml:space="preserve">
+    <value>Weather on the trail</value>
+  </data>
+  <data name="WeatherRain" xml:space="preserve">
+    <value>Rain expected after {0:t}</value>
+  </data>
+  <data name="OfflineMap" xml:space="preserve">
+    <value>Download offline map</value>
+  </data>
+  <data name="OfflineReady" xml:space="preserve">
+    <value>Map ready to use offline</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsUnits" xml:space="preserve">
+    <value>Units</value>
+  </data>
+  <data name="TermsAndPrivacy" xml:space="preserve">
+    <value>Terms &amp; Privacy</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ActionSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+</root>

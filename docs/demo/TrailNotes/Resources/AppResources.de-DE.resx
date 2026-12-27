@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>TrailNotes</value>
+  </data>
+  <data name="HomeWelcome" xml:space="preserve">
+    <value>Willkommen zurück, {0}!</value>
+  </data>
+  <data name="HomeNextHike" xml:space="preserve">
+    <value>Deine nächste Wanderung</value>
+  </data>
+  <data name="HomeNoHikes" xml:space="preserve">
+    <value>Noch keine Wanderung geplant</value>
+  </data>
+  <data name="TrailDistance" xml:space="preserve">
+    <value>Strecke: {0:N1} km</value>
+  </data>
+  <data name="TrailElevation" xml:space="preserve">
+    <value>Höhenmeter</value>
+  </data>
+  <data name="TrailDifficulty" xml:space="preserve">
+    <value>Schwierigkeit</value>
+  </data>
+  <data name="TrailEasy" xml:space="preserve">
+    <value>Leicht</value>
+  </data>
+  <data name="TrailModerate" xml:space="preserve">
+    <value>Mittel</value>
+  </data>
+  <data name="TrailStart" xml:space="preserve">
+    <value>Wanderung starten</value>
+  </data>
+  <data name="NoteAdd" xml:space="preserve">
+    <value>Notiz hinzufügen</value>
+  </data>
+  <data name="NoteDeleteConfirm" xml:space="preserve">
+    <value>Diese Notiz löschen?</value>
+  </data>
+  <data name="WeatherTitle" xml:space="preserve">
+    <value>Wetter auf der Strecke</value>
+  </data>
+  <data name="OfflineMap" xml:space="preserve">
+    <value>Offline-Karte laden</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="SettingsUnits" xml:space="preserve">
+    <value>Einheiten</value>
+  </data>
+  <data name="TermsAndPrivacy" xml:space="preserve">
+    <value>AGB &amp; Datenschutz</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="ActionSave" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+</root>
