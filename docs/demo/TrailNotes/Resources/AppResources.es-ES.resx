@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>TrailNotes</value>
+  </data>
+  <data name="HomeWelcome" xml:space="preserve">
+    <value>¡Hola de nuevo, {0}!</value>
+  </data>
+  <data name="HomeNextHike" xml:space="preserve">
+    <value>Tu próxima ruta</value>
+  </data>
+  <data name="HomeNoHikes" xml:space="preserve">
+    <value>Aún no hay rutas</value>
+  </data>
+  <data name="TrailDistance" xml:space="preserve">
+    <value>Distancia: {0:N1} km</value>
+  </data>
+  <data name="TrailElevation" xml:space="preserve">
+    <value>Desnivel</value>
+  </data>
+  <data name="TrailDifficulty" xml:space="preserve">
+    <value>Dificultad</value>
+  </data>
+  <data name="TrailEasy" xml:space="preserve">
+    <value>Fácil</value>
+  </data>
+  <data name="TrailModerate" xml:space="preserve">
+    <value>Moderada</value>
+  </data>
+  <data name="TrailHard" xml:space="preserve">
+    <value>Difícil</value>
+  </data>
+  <data name="TrailStart" xml:space="preserve">
+    <value>Empezar ruta</value>
+  </data>
+  <data name="NoteAdd" xml:space="preserve">
+    <value>Añadir nota</value>
+  </data>
+  <data name="NoteSaved" xml:space="preserve">
+    <value>Nota guardada a las {0:t}</value>
+  </data>
+  <data name="NoteDeleteConfirm" xml:space="preserve">
+    <value>¿Eliminar esta nota?</value>
+  </data>
+  <data name="WeatherTitle" xml:space="preserve">
+    <value>Tiempo en la ruta</value>
+  </data>
+  <data name="OfflineMap" xml:space="preserve">
+    <value>Descargar mapa sin conexión</value>
+  </data>
+  <data name="OfflineReady" xml:space="preserve">
+    <value>Mapa listo sin conexión</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="SettingsUnits" xml:space="preserve">
+    <value>Unidades</value>
+  </data>
+  <data name="TermsAndPrivacy" xml:space="preserve">
+    <value>Términos y privacidad</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="ActionSave" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+</root>

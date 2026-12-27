@@ -1,0 +1,8 @@
+{
+  "name": "resx-lint-readme-images",
+  "private": true,
+  "type": "module",
+  "description": "Regenerates the README images. Not part of the published tool.",
+  "scripts": { "capture": "node capture.mjs" },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}

@@ -1,0 +1,10 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:loc="clr-namespace:TrailNotes.Localization"
+             Title="{loc:Translate AppTitle}">
+    <VerticalStackLayout>
+        <Label Text="{loc:Translate HomeNextHike}" />
+        <!-- Typo on purpose: the key is TrailDifficulty. -->
+        <Label Text="{loc:Translate TrailDificulty}" />
+        <Button Text="{loc:Translate TrailStart}" />
+    </VerticalStackLayout>
+</ContentPage>

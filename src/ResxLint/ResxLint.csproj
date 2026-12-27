@@ -37,4 +37,9 @@
     <PackageReference Include="ClosedXML" Version="0.105.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The engine is internal on purpose (this ships as a tool, not a library); only the tests see it. -->
+    <InternalsVisibleTo Include="ResxLint.Tests" />
+  </ItemGroup>
+
 </Project>
