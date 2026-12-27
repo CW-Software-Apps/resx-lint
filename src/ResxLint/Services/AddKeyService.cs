@@ -23,6 +23,11 @@ static class AddKeyService
 {
     public static AddKeyResult Run(AddKeyRequest req)
     {
+        lock (ResxWriter.Gate) return AddOrUpdate(req);
+    }
+
+    static AddKeyResult AddOrUpdate(AddKeyRequest req)
+    {
         if (string.IsNullOrWhiteSpace(req.Key) || !Regex.IsMatch(req.Key, @"^[A-Za-z_][A-Za-z0-9_.]*$"))
             return AddKeyResult.Fail($"Invalid key '{req.Key}'. Keys must start with a letter or underscore and contain only letters, digits, '_', or '.'.");
 
@@ -53,6 +58,9 @@ static class AddKeyService
         var resxBaseName = Path.GetFileNameWithoutExtension(req.ResxFile);
         var langFiles = Directory.GetFiles(resxDir, $"{resxBaseName}.*.resx");
 
+        // Every file is read before the first write: one with broken XML stops the command while nothing has changed.
+        var langDataByFile = langFiles.ToDictionary(f => f, LoadResxDataOrdinal);
+
         var touched = new List<string>();
 
         if (exactMatch != null)
@@ -70,8 +78,7 @@ static class AddKeyService
         foreach (var lf in langFiles)
         {
             var lang = Path.GetExtension(Path.GetFileNameWithoutExtension(lf)).TrimStart('.');
-            var langData = LoadResxDataOrdinal(lf);
-            var alreadyThere = langData.ContainsKey(req.Key);
+            var alreadyThere = langDataByFile[lf].ContainsKey(req.Key);
 
             if (req.Translations.TryGetValue(lang, out var explicitValue))
             {
@@ -131,12 +138,7 @@ static class AddKeyService
 
     static void SetDataValue(string resxPath, string key, string value)
     {
-        var doc = XDocument.Load(resxPath);
-        var el = doc.Root!.Elements("data").First(d => d.Attribute("name")?.Value == key);
-        var valueEl = el.Element("value");
-        if (valueEl != null) valueEl.Value = value;
-        else el.Add(new XElement("value", value));
-        doc.Save(resxPath);
+        ResxWriter.SetEntries(resxPath, new Dictionary<string, string?> { [key] = value });
     }
 
     static bool DesignerHasProperty(string resxFile, string key)

@@ -28,104 +28,132 @@ resetDemo();
 
 const browser = await chromium.launch({ channel: 'chrome' });
 
+// Answers of the AI in the pictures, so that taking them needs no key and always gives the same result.
+// They go only to the page: the check of placeholders on the server is not involved.
+const texts = [...readFileSync(join(root, 'docs/demo/TrailNotes/Resources/AppResources.resx'), 'utf8')
+  .matchAll(/<data name="\w+"[^>]*>\s*<value>([^<]*)/g)].map(m => m[1].replace('&amp;', '&'));
+const italian = ['TrailNotes', 'Bentornato, {0}!', 'La tua prossima escursione', 'Nessuna escursione in programma', 'Distanza: {0:N1} km',
+  'Dislivello', 'Difficoltà', 'Facile', 'Media', 'Difficile', 'Inizia escursione', 'Termina escursione', 'Aggiungi nota', 'Allega una foto',
+  'Nota salvata alle {0:t}', 'Eliminare questa nota?', 'Meteo sul sentiero', 'Pioggia prevista dopo le {0:t}', 'Scarica mappa offline',
+  'Mappa pronta per l’uso offline', 'Lingua', 'Unità', 'Termini e privacy', 'Annulla', 'Salva'];
+const answers = {
+  it: Object.fromEntries(texts.map((text, i) => [text, italian[i]])),
+  de: { 'Hard': 'Schwer', 'Finish hike': 'Wanderung beenden', 'Attach a photo': 'Foto anhängen', 'Note saved at {0:t}': 'Notiz um {0:t} gespeichert',
+    'Rain expected after {0:t}': 'Regen ab {0:t} erwartet', 'Map ready to use offline': 'Karte offline verfügbar' },
+  es: { 'Finish hike': 'Terminar ruta', 'Attach a photo': 'Adjuntar una foto', 'Rain expected after {0:t}': 'Lluvia prevista después de las {0:t}' },
+};
+
 /** Opens the UI with the demo project already added. */
-async function openApp(theme, scale = 2) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, reducedMotion: 'reduce' });
-  await context.addInitScript(t => {
-    localStorage.setItem('resx-lint-theme', t);
-    localStorage.setItem('resx-lint-sfx', 'off');
-    localStorage.setItem('resx-lint-default-lang', 'en-US');
-  }, theme);
+async function openApp(theme, { scale = 2, motion = 'reduce' } = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, reducedMotion: motion });
+  await context.addInitScript(([t, path]) => {
+    const values = { theme: t, sfx: 'off', 'default-lang': 'en-US', projects: JSON.stringify([{ name: 'TrailNotes', path }]) };
+    for (const [name, value] of Object.entries(values)) localStorage.setItem(`resx-lint-${name}`, value);
+    sessionStorage.setItem('resx-lint-ai-key', 'demo');
+  }, [theme, workDir]);
+  await context.route('**/api/translate/ai', async route => {
+    const { texts: asked, targetLang } = route.request().postDataJSON();
+    await new Promise(done => setTimeout(done, 700));
+    await route.fulfill({ json: { success: true, translations: asked.map(text => answers[targetLang.slice(0, 2)][text] ?? null) } });
+  });
   const page = await context.newPage();
   await page.goto(url);
-  await page.evaluate(async dir => {
-    openAddProjectPopup();
-    document.getElementById('addProjectPath').value = dir;
-    await addProject();
-  }, workDir);
+  await page.locator('.file .meter').first().waitFor();
   return page;
 }
 
-/** Toasts would cover part of the screen, so they are hidden before each picture. */
-async function shoot(page, name, target = page) {
-  await page.addStyleTag({ content: '[class*="toast"] { visibility: hidden !important }' });
+/** Messages would cover part of the screen, so they are hidden in the pictures (not in the GIF). */
+async function shoot(page, name) {
+  await page.addStyleTag({ content: '#toast { display: none !important }' });
   await page.waitForTimeout(500);
   const png = join(mkdtempSync(join(tmpdir(), 'resx-lint-')), 'shot.png');
-  await target.screenshot({ path: png });
+  await page.screenshot({ path: png });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-vf', `scale=${storedWidth}:-2:flags=lanczos`,
     '-q:v', '3', join(out, `${name}.jpg`)]);
   console.log(`${name}.jpg`);
 }
 
-const openMatrix = async page => {
-  await page.evaluate(async dir => {
-    discoveredProjects = await api(`/api/project/resx-files?dir=${encodeURIComponent(dir)}`);
-    currentActiveProjectDir = dir;
-    updateHeaderProjectSelector();
-    updateSelectOptions(discoveredProjects);
-    quickEdit(encodeURIComponent(discoveredProjects[0].resxFile));
-  }, workDir);
-  await page.waitForSelector('#editorTbody textarea');
+const openTexts = async page => {
+  await page.locator('.file .btn.main').click();
+  await page.locator('#detail textarea').first().waitFor();
+};
+const openTab = (page, name) => page.locator('.tabs a', { hasText: name }).click();
+const translateAll = async page => {
+  await page.locator('#translate button').click();
+  await page.locator('dialog [value=yes]').click();
+  await page.locator('#toast', { hasText: 'translated' }).waitFor({ state: 'attached' });
 };
 
 let bannerShot;
 for (const theme of ['dark', 'light']) {
+  resetDemo();
   const page = await openApp(theme);
   await shoot(page, `projects-${theme}`);
 
-  await page.evaluate(dir => quickLint(encodeURIComponent(dir)), workDir);
+  await openTexts(page);
+  await shoot(page, `texts-${theme}`);
+  if (theme === 'dark') bannerShot = await page.screenshot();
+
+  await openTab(page, 'Check');
   await page.getByText('TRANS001').first().waitFor();
-  await shoot(page, `audit-${theme}`);
+  await shoot(page, `check-${theme}`);
 
-  await openMatrix(page);
-  await page.evaluate(() => setFilterMode('missing'));
-  await shoot(page, `matrix-${theme}`);
-  if (theme === 'dark') {
-    // Only the table, for the banner: the shortcut hint floats over it and is hidden here.
-    await page.addStyleTag({ content: '[class*="shortcut"], [class*="kbd"] { visibility: hidden !important }' });
-    bannerShot = await page.locator('#editorGrid').screenshot();
-  }
+  await openTab(page, 'Texts');
+  await translateAll(page);
+  await openTab(page, 'Review');
+  await page.locator('#review-text').waitFor();
+  await shoot(page, `review-${theme}`);
 
-  await page.evaluate(() => openAiConfig());
-  await shoot(page, `ai-${theme}`);
+  await openTab(page, 'Texts');
+  await page.locator('[data-act=add-language]').click();
+  await page.fill('#find-language', 'ital');
+  await page.locator('[data-act=pick-language]').first().click();
+  await page.locator('#continue').click();
+  await page.locator('#wizard-next').click();
+  await page.locator('.pairs').waitFor();
+  await shoot(page, `language-${theme}`);
   await page.context().close();
 }
 
-// GIF: show only what is missing, type a translation, save. The real save runs against the copy in workDir.
+// GIF: translate everything that is missing, then review it with the keyboard. Animations are on, and the texts are
+// really saved in the copy in workDir. Pictures are taken one after the other while the steps run; each one stays
+// on the GIF for the time that really passed.
 resetDemo();
 {
-  const page = await openApp('dark', 1);
-  await openMatrix(page);
+  const page = await openApp('dark', { scale: 1, motion: 'no-preference' });
   const frames = mkdtempSync(join(tmpdir(), 'resx-lint-gif-'));
-  const list = [];
-  const frame = async seconds => {
-    const file = join(frames, `${String(list.length).padStart(3, '0')}.png`);
-    await page.screenshot({ path: file });
-    list.push(`file '${file.replaceAll('\\', '/')}'\nduration ${seconds}`);
-  };
-  await frame(1.2);
-  await page.evaluate(() => setFilterMode('missing'));
-  await page.waitForTimeout(200);
-  await frame(1.2);
-  for (const [key, text] of [['TrailFinish', 'Terminar ruta'], ['NotePhoto', 'Adjuntar una foto']]) {
-    const cell = page.locator(`textarea[data-key="${key}"][data-lang="es-ES"]`);
-    await cell.evaluate(el => el.focus({ preventScroll: true }));
-    for (const char of text) {
-      await page.keyboard.type(char);
-      await frame(0.07);
+  const shots = [];
+  let recording = true;
+  const recorder = (async () => {
+    while (recording) {
+      const file = join(frames, `${String(shots.length).padStart(4, '0')}.jpg`).replaceAll('\\', '/');
+      shots.push({ file, at: Date.now() });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 95 });
     }
-    await frame(0.7);
+  })();
+  const pause = ms => page.waitForTimeout(ms);
+  await pause(1000);
+  await openTexts(page);
+  await pause(1200);
+  await translateAll(page);
+  await pause(1800);
+  await openTab(page, 'Review');
+  await pause(1500);
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('a');
+    await pause(i < 3 ? 1000 : 450);
   }
-  await page.evaluate(() => saveEditor());
-  await page.waitForTimeout(700);
-  await frame(2.5);
+  await pause(2200);
+  recording = false;
+  await recorder;
   const listFile = join(frames, 'frames.txt');
-  // The concat format ignores the last duration unless the last file is repeated.
-  writeFileSync(listFile, `${list.join('\n')}\n${list.at(-1).split('\n')[0]}\n`);
+  const last = shots.at(-1);
+  const list = shots.slice(0, -1).map((shot, i) => `file '${shot.file}'\nduration ${(shots[i + 1].at - shot.at) / 1000}`);
+  writeFileSync(listFile, `${list.join('\n')}\nfile '${last.file}'\nduration 1\nfile '${last.file}'\n`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-filter_complex',
-    `fps=14,scale=${gifWidth}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`,
-    join(out, 'fill-missing.gif')]);
-  console.log('fill-missing.gif');
+    `fps=12,scale=${gifWidth}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`,
+    join(out, 'translate-and-review.gif')]);
+  console.log(`translate-and-review.gif (${shots.length} pictures)`);
   await page.context().close();
 }
 

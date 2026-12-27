@@ -45,6 +45,9 @@ record ResxTranslationData(
     ResxKeyEntry[] Keys
 );
 
+/// <summary>One place in the source where a key is used; the path is relative to the project folder.</summary>
+record KeyPlace(string File, int Line);
+
 record ResxLanguageInfo(
     string Code,
     string FileName,
@@ -67,7 +70,8 @@ record ResxTranslationValue(
 record SaveTranslationRequest(
     string ResxFile,
     string Language,
-    Dictionary<string, string> Updates
+    // Key to text; null removes the entry.
+    Dictionary<string, string?> Updates
 );
 
 record AiTranslateRequest(

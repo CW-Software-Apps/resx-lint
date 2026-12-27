@@ -1,0 +1,118 @@
+/* Layout of each screen. Shared parts are in base.css. */
+
+/* Projects */
+.project + .project { margin-top: 16px; }
+.project > header { display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+.project img, .project .noicon { width: 36px; height: 36px; border-radius: 8px; object-fit: contain; flex: none; }
+.project .noicon { display: grid; place-items: center; background: var(--sunken); color: var(--soft); }
+.file { display: grid; grid-template-columns: minmax(150px, 220px) 1fr minmax(190px, auto); gap: 12px 28px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+.file > .btn, .file > .skeleton { justify-self: end; }
+.meters { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px 20px; }
+.meters > div { display: grid; gap: 5px; font-size: var(--t-small); }
+.meters .row { gap: 6px; flex-wrap: nowrap; }
+
+.folders { height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-control); }
+.folders div { display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+.folders div + div { border-top: 1px solid var(--line); }
+.folders div:hover { background: var(--sunken); }
+.folders .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 12px; border: 0; background: none; text-align: start; }
+.first { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr); gap: 32px; align-items: start; max-width: 1040px; margin: 24px auto; }
+.first ol { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; }
+
+/* Texts */
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
+.strip .lang { flex: none; display: grid; gap: 7px; min-width: 138px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--panel); text-align: start; transition: border-color var(--fast), background var(--fast); }
+.strip .lang:hover { border-color: var(--brand); }
+.strip .lang[aria-pressed=true] { border-color: var(--brand); background: var(--brand-bg); }
+.strip .lang .row { gap: 7px; flex-wrap: nowrap; font-weight: 600; font-size: var(--t-small); }
+.strip .add { flex: none; border-style: dashed; border-color: var(--field-line); min-height: 52px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bar .search { flex: 1 1 220px; max-width: 380px; }
+
+/* Both sides scroll on their own, so the list keeps its place while a long text is edited. */
+.split { display: grid; grid-template-columns: minmax(260px, 350px) minmax(0, 1fr); gap: 16px; }
+.scroller { height: calc(100dvh - 244px - var(--dock)); min-height: 380px; overflow: auto; position: relative; }
+.scroller .space { position: relative; }
+/* Rows have a fixed height because only the visible ones exist in the page (js/virtual.js); keep in step with it. */
+.item { position: absolute; inset-inline: 0; height: 60px; display: grid; align-content: center; gap: 1px; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; transition: background var(--fast); }
+.item:hover { background: var(--sunken); }
+.item[aria-current] { background: var(--brand-bg); }
+.item:focus-visible { outline-offset: -2px; }
+.item .row { flex-wrap: nowrap; gap: 8px; }
+.detail { overflow: auto; height: calc(100dvh - 244px - var(--dock)); min-height: 380px; padding: 20px; align-content: start; }
+.detail .key { font: 600 1.0625rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.entry { display: grid; gap: 4px; }
+.entry .row { gap: 8px; min-height: 32px; } /* a button may appear there: the fields must not move */
+.entry .base { font-size: var(--t-large); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; border-top: 1px solid var(--line); padding-top: 16px; }
+.facts ul { margin: 4px 0 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+
+.grid { width: max-content; min-width: 100%; }
+.grid .line { display: grid; grid-template-columns: 240px repeat(var(--cols), minmax(210px, 1fr)); }
+.grid .head { position: sticky; top: 0; z-index: 3; background: var(--sunken); font-weight: 600; font-size: var(--t-small); }
+.grid .head > * { display: flex; align-items: center; gap: 7px; padding: 10px 12px; }
+.grid .space .line { position: absolute; inset-inline: 0; height: 44px; border-bottom: 1px solid var(--line); }
+.grid .line > :first-child { position: sticky; left: 0; z-index: 2; background: var(--panel); border-right: 1px solid var(--line); }
+.grid .head > :first-child { background: var(--sunken); }
+.grid .line .k { border: 0; border-right: 1px solid var(--line); padding: 0 12px; text-align: start; font: 600 var(--t-small) var(--mono); }
+.grid .line .k:hover { color: var(--brand); }
+.cell { position: relative; border-right: 1px solid var(--line); }
+.cell textarea { position: absolute; inset: 0; width: 100%; height: 43px; resize: none; overflow: hidden; border: 0; background: none; padding: 10px 12px; white-space: pre; line-height: 23px; }
+.cell textarea:focus { height: auto; min-height: 88px; z-index: 1; white-space: pre-wrap; overflow: auto; background: var(--panel); outline: 2px solid var(--brand); box-shadow: var(--shadow); }
+.cell:focus-within { z-index: 1; }
+.cell.missing { background: var(--bad-bg); }
+.cell.missing textarea::placeholder { color: var(--bad); opacity: 1; }
+.cell.review { background: var(--warn-bg); }
+.cell.edited { background: var(--brand-bg); }
+.cell.broken { background: var(--bad-bg); box-shadow: inset 0 0 0 2px var(--bad); }
+
+/* Review */
+.review { max-width: 780px; margin: 0 auto; }
+.review .card { padding: 26px; }
+.say { font-size: var(--t-say); line-height: 1.35; }
+.say.field { padding: 12px 14px; }
+.keys { display: flex; gap: 6px 18px; flex-wrap: wrap; }
+
+/* Check */
+.issues { overflow: hidden; }
+.issues + .issues { margin-top: 14px; }
+.issues summary { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; list-style: none; transition: background var(--fast); }
+.issues summary::-webkit-details-marker { display: none; }
+.issues summary:hover { background: var(--sunken); }
+.issues summary:focus-visible { outline-offset: -2px; }
+.issues summary > .icon { transition: rotate var(--fast); color: var(--soft); }
+.issues[open] summary > .icon { rotate: 90deg; }
+.issue { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 11px 20px 11px 50px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+
+/* Add language */
+.wizard { max-width: 860px; margin: 0 auto; }
+.steps { display: flex; gap: 6px 8px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; color: var(--soft); font-weight: 600; font-size: var(--t-small); }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps li + li::before { content: ''; width: 26px; height: 1px; background: var(--field-line); }
+.steps b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sunken); transition: background var(--slow), color var(--slow); }
+.steps [aria-current] { color: var(--brand); }
+.steps [aria-current] b { background: var(--brand); color: var(--on-brand); }
+.steps .done b { background: var(--ok-bg); color: var(--ok); }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 330px; overflow: auto; padding: 4px; margin: -4px; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--panel); text-align: start; transition: border-color var(--fast), background var(--fast); }
+.choice:hover { border-color: var(--brand); }
+.choice[aria-pressed=true] { border-color: var(--brand); background: var(--brand-bg); box-shadow: inset 0 0 0 1px var(--brand); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.two .choice { align-items: start; padding: 16px; }
+.pairs { width: 100%; border-collapse: collapse; }
+.pairs th, .pairs td { padding: 9px 12px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); width: 50%; }
+.pairs th { font-size: var(--t-small); color: var(--soft); }
+
+@media (max-width: 900px) {
+  .file { grid-template-columns: 1fr; }
+  .file > .btn { justify-self: start; }
+  .first, .split { grid-template-columns: 1fr; }
+  .split .scroller { height: 250px; min-height: 0; }
+  .detail { height: auto; min-height: 0; }
+  .grid .line { grid-template-columns: 150px repeat(var(--cols), 210px); }
+  .issue { padding-left: 20px; }
+  .issue > .grow { flex-basis: 100%; }
+  .issues summary > .mono { display: none; }
+  .steps li:not([aria-current]) span { display: none; }
+  .bar .search { max-width: none; flex-basis: 100%; }
+}

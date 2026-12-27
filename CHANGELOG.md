@@ -10,8 +10,16 @@ All notable changes to resx-lint. The format follows [Keep a Changelog](https://
 - Resource classes with names other than `AppResources` are recognized in C#. `KeyUsageScanner.cs` (617c3dc)
 - The editor says which AI translations were rejected and why. `TranslationValidator.cs` (617c3dc)
 - MIT `LICENSE` file. The README already said MIT, but the text was missing.
+- **Add language** in the web editor: creates the `.resx` file and translates it, showing 10 texts before the rest. `LanguageFileService.cs`, `screens/language.js`
+- **Review** screen: machine translations wait there until somebody approves, edits or rejects them, with the mouse or `A` `E` `R` `S`. `screens/review.js`
+- The editor shows where the code uses each key, warns about lost placeholders before saving, creates the key an error reports, and undoes a save, a translation or a review. `EditorEndpoints.cs`, `screens/texts.js`, `tasks.js`
+- Folder picker for adding a project, instead of typing its path. `FolderBrowser.cs`
 
 ### Changed
+- **The web editor has a new interface.** Projects opens with the progress of each language and one button for the next step; a project has three screens: Texts, Review and Check. Lists draw only the visible rows, so thousands of keys stay fast. Saved projects and settings are kept. `wwwroot/`
+- The interface follows the light or dark theme of the system until you choose one. `css/tokens.css`
+- Shortcuts for changing screen are now `Alt+1/2/3`, because browsers use `Ctrl+1/2/3` for their tabs. `main.js`
+- Check groups problems by cause and explains the effect of each on the app. `screens/check.js`
 - **Run Audit** in the web editor only reports. It used to apply the automatic fixes without asking; they now happen only through the auto-fix preview. `index.html` (617c3dc)
 - `TRANS009` removes the unused variant only from its own group of `.resx` files, and only if nothing in the source mentions it. Otherwise it is a warning. `LintService.cs` (617c3dc)
 - `remove-key --project-dir` also looks for the key in Razor files and in any string literal before deleting it. `RemoveKeyService.cs` (617c3dc)
@@ -19,6 +27,10 @@ All notable changes to resx-lint. The format follows [Keep a Changelog](https://
 - Claude's default model ID is now the documented `claude-sonnet-4-6`. `providers.json` (617c3dc)
 
 ### Fixed
+- Saving in the editor changed the formatting of the whole `.resx`; now only the edited entries change. `ResxWriter.SetEntries`
+- `add-key` could add a key to the base file and then stop at a language file with broken XML. All files are now read before the first change. `AddKeyService.cs`
+- Two saves at the same moment in the editor could erase one another. `ResxWriter.Gate`
+- Importing an Excel file erased the translations whose cells were blank. Blank cells are now skipped. `TranslationExportService.cs`
 - Typing a translation with a filter on, such as *Missing*, lost the focus after the first letter. `index.html` (617c3dc)
 - Automatic fixes keep the line endings, encoding and formatting of the `.resx`, escape special characters, and never write invalid XML. `ResxWriter.cs` (617c3dc)
 - An AI answer with a different number of texts could shift every translation to the wrong key; the batch is now discarded. Texts with lost or changed placeholders (`{0}`, `{name}`) are discarded too. `TranslationValidator.cs` (617c3dc)
@@ -34,7 +46,7 @@ All notable changes to resx-lint. The format follows [Keep a Changelog](https://
 - The guide for coding agents moved to `docs/AI-AGENTS.md`.
 
 ### Internal
-- First automated tests: 57 xUnit tests that run the real engine on temporary projects. They run in CI and before each NuGet publish. (617c3dc)
+- First automated tests: xUnit tests that run the real engine on temporary projects. They run in CI and before each NuGet publish. (617c3dc)
 - CI now runs on `master`, the repository's default branch. `ci.yml` (617c3dc)
 
 ## [2.4.57] - 2026-09-21

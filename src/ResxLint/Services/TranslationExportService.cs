@@ -77,7 +77,7 @@ static class TranslationExportService
         }
 
         var updatesByLanguage = languageColumns.Values.Distinct()
-            .ToDictionary(code => code, _ => new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(code => code, _ => new Dictionary<string, string?>(), StringComparer.OrdinalIgnoreCase);
 
         for (var r = 2; r <= lastRow; r++)
         {
@@ -87,6 +87,8 @@ static class TranslationExportService
             foreach (var (col, code) in languageColumns)
             {
                 var value = ws.Cell(r, col).GetString();
+                // An empty cell means "not translated yet": writing it would show blank text instead of the base one.
+                if (value.Length == 0) continue;
                 updatesByLanguage[code][key] = value;
             }
         }
