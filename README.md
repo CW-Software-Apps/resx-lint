@@ -44,17 +44,17 @@ Views\HomePage.xaml(7) : error TRANS001 : Translation key 'TrailDificulty' not f
 
 ## In motion
 
-Show only what is missing, type the translations, save them all at once:
+Translate everything that is missing, then approve it text by text with the keyboard:
 
-![Filtering missing translations, typing two of them and saving](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/fill-missing.gif)
+![Translating nine missing texts with AI and approving each one](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/translate-and-review.gif)
 
 ## Screenshots
 
-| Audit: what is wrong, and where | Translation matrix: every language side by side |
+| Texts: one key in every language | Check: what is wrong, and where |
 |---|---|
-| [![Audit results with two fatal errors and nine warnings](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/audit-light.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/audit-light.jpg) | [![Matrix filtered to the keys with missing translations](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/matrix-dark.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/matrix-dark.jpg) |
-| **AI translation: fill the gaps in one or all languages** | **Projects: saved folders and their languages** |
-| [![AI translation dialog with provider, key and target language](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/ai-light.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/ai-light.jpg) | [![Project list showing the languages of each project](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/projects-dark.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/projects-dark.jpg) |
+| [![Texts screen with the missing translations of a key](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/texts-dark.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/texts-dark.jpg) | [![Check screen with two errors and nine warnings, grouped by cause](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/check-light.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/check-light.jpg) |
+| **Add a language: see a sample before translating the rest** | **Review: approve, edit or reject what the AI wrote** |
+| [![Ten sample translations into Italian](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/language-dark.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/language-dark.jpg) | [![Review screen with a German translation and its base text](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/review-light.jpg)](https://raw.githubusercontent.com/CW-Software-Apps/resx-lint/master/docs/images/review-light.jpg) |
 
 The interface has a light and a dark theme. These images come from the real tool running on a fictional project; see [how to regenerate them](#development).
 
@@ -68,8 +68,13 @@ The interface has a light and a dark theme. These images come from the real tool
 - `--what-if` on all of these commands
 
 **Web editor**
-- Matrix with all languages, search, and filters for missing, placeholder and unsaved cells
+- One key in every language with the places that use it, or a table with everything; both stay fast with thousands of keys
+- **Add language** creates the `.resx` file and can translate it: you see 10 texts before the rest
 - AI translation of missing texts with 10 built-in providers or any OpenAI-compatible endpoint
+- Machine translations wait in **Review**, where the keyboard approves, edits or rejects each one
+- Warns when a translation lost a placeholder such as `{0}`, before saving
+- Undo after saving, translating or reviewing
+- Creates a missing key from the error that reports it
 - Excel export and import
 - Auto-fix with a preview before anything is written
 - Runs only on your computer and accepts requests only from its own page
@@ -133,7 +138,16 @@ Run `resx-lint` with no arguments to get a short menu. After 3 seconds it checks
 resx-lint --serve [--port 7950] [--no-open]
 ```
 
-Shortcuts: `Ctrl+1/2/3` switches views, `Ctrl+Enter` runs the audit, `Ctrl+S` saves, `Ctrl+F` searches, `Esc` closes dialogs.
+| Shortcut | Action |
+|---|---|
+| `Ctrl+S` | Save |
+| `Ctrl+F` | Search |
+| `Ctrl+Enter` | Save and go to the next text; in Review, approve |
+| `Alt+↑` / `Alt+↓` | Previous / next text |
+| `Alt+1` / `Alt+2` / `Alt+3` | Texts / Review / Check |
+| `A` / `E` / `R` / `S` in Review | Approve / edit / reject / skip |
+
+The list of texts waiting for review is kept in your browser, not in the `.resx` files. Another computer or browser does not see it.
 
 ### Add a key
 
@@ -246,7 +260,7 @@ OpenAI, Google Gemini, Anthropic Claude, DeepSeek, OpenRouter, Groq, Together AI
 
 ## Development
 
-One .NET project plus tests. The web page is a single static file, with no front-end build.
+One .NET project plus tests. The web page is plain HTML, CSS and JavaScript modules, with no front-end build.
 
 ```text
 src/ResxLint/            CLI, lint engine (Services/), web server (Web/) and page (wwwroot/)
@@ -279,7 +293,7 @@ Pushing a `v*` tag runs the tests and publishes to NuGet.
 ### Known limits
 
 - Unity and JSON localization files are not supported.
-- A new language needs its `.resx` file to exist before the editor can fill it.
+- The editor adds keys and languages, but does not remove them. To remove a key, use `resx-lint remove-key`.
 
 ## Versions
 

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ResxLint.Models;
 
 namespace ResxLint.Services;
 
@@ -77,6 +78,14 @@ sealed class KeyUsageScanner
     public string ClassName { get; }
 
     public static string ClassNameOf(string resxFile) => Path.GetFileNameWithoutExtension(resxFile);
+
+    /// <summary>Where each key is used, for the web editor. Keys with no known use are not in the result.</summary>
+    public static Dictionary<string, KeyPlace[]> UsagesByKey(string projectDir, string resxFile) =>
+        new KeyUsageScanner(projectDir, resxFile).Scan()
+            .GroupBy(u => u.Key, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g
+                .Select(u => new KeyPlace(Path.GetRelativePath(projectDir, u.File), u.Line))
+                .Distinct().ToArray(), StringComparer.Ordinal);
 
     public List<KeyUsage> Scan()
     {

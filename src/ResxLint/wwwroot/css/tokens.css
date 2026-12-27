@@ -1,0 +1,50 @@
+/*
+  Design tokens of the web editor: the only file with colour values. Each colour has its light and dark value on
+  one line, and light-dark() picks one from color-scheme. Every text/background pair used is at least 4.5:1.
+  Documented in DESIGN.md.
+*/
+:root {
+  color-scheme: light dark; /* no saved choice: follow the system */
+
+  --bg: light-dark(#f3f5f8, #0b0e14);
+  --panel: light-dark(#ffffff, #131822);
+  --sunken: light-dark(#e8ecf1, #1c2330);
+  --line: light-dark(#cbd2dc, #2b3444);
+  --field-line: light-dark(#7f8a9b, #5d6b82); /* 3:1 against panel, so the edge of a field is visible */
+  --ink: light-dark(#10151d, #e8ecf3);
+  --soft: light-dark(#4c5768, #a3afc2);
+
+  --brand: light-dark(#00677f, #35c3e2);
+  --brand-hover: light-dark(#005468, #62d3ec);
+  --on-brand: light-dark(#ffffff, #04161b);
+  --brand-bg: light-dark(#d9eff5, #0f2f39);
+  --ok: light-dark(#17693a, #62d08c);
+  --ok-bg: light-dark(#dcf2e4, #13301f);
+  --warn: light-dark(#7a4b00, #f0bd4e);
+  --warn-bg: light-dark(#fbecc8, #36290c);
+  --bad: light-dark(#b01f24, #ff8d88);
+  --bad-bg: light-dark(#fbe0df, #3b1a1c);
+  --backdrop: light-dark(#10151d73, #000000a6);
+  --shadow: 0 8px 28px light-dark(#10151d26, #00000080);
+
+  --sans: Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* Type scale, ratio about 1.17 */
+  --t-small: .8125rem;
+  --t-body: .9375rem;
+  --t-large: 1.125rem;
+  --t-title: 1.375rem;
+  --t-say: 1.5rem; /* the text under review */
+
+  --r-control: 8px;
+  --r-panel: 12px;
+
+  /* Motion: feedback is fast, a change of screen a little slower. Everything decelerates. */
+  --fast: 150ms;
+  --slow: 280ms;
+  --meter: 600ms; /* a progress bar moving to its new value */
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

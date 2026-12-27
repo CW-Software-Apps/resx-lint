@@ -1,0 +1,60 @@
+/*
+  Every movement of the web editor, except small hover feedback. Rules: motion shows a change of state or keeps
+  the eye on the same thing; it never delays an action; only transform, opacity and colour are animated.
+  People who ask the system for less motion get plain fades (last block).
+*/
+
+/* Changing screen: the frame stays, the content is replaced and the tab line slides (see js/router.js). */
+::view-transition-group(*) { animation-duration: var(--slow); animation-timing-function: var(--ease); }
+::view-transition-old(screen) { animation: leave var(--fast) ease-out both; }
+::view-transition-new(screen) { animation: enter var(--slow) var(--ease) both; }
+@keyframes leave { to { opacity: 0; } }
+@keyframes enter { from { opacity: 0; translate: 0 10px; } }
+
+/* Things that open over the page. allow-discrete keeps them drawn while they leave. */
+.menu, .toast, dialog, dialog::backdrop, .dock {
+  transition: opacity var(--fast) ease-out, translate var(--slow) var(--ease), scale var(--slow) var(--ease),
+    display var(--fast) allow-discrete, overlay var(--fast) allow-discrete;
+}
+.menu:not(:popover-open), .toast:not(:popover-open), dialog:not([open]), dialog:not([open])::backdrop { opacity: 0; }
+.menu:not(:popover-open) { translate: 0 -6px; }
+.toast:not(:popover-open) { translate: 0 16px; }
+dialog:not([open]) { scale: .97; }
+@starting-style {
+  .menu:popover-open { opacity: 0; translate: 0 -6px; }
+  .toast:popover-open { opacity: 0; translate: 0 16px; }
+  dialog[open] { opacity: 0; scale: .97; }
+  dialog[open]::backdrop { opacity: 0; }
+  .dock { opacity: 0; translate: 0 100%; }
+}
+
+/* A translation arriving from the AI: the text shows up where it belongs with a brief wash of colour. */
+.landed { animation: landed 1.1s ease-out; }
+@keyframes landed { from { background-color: var(--brand-bg); } }
+.landed-text { animation: landed-text .45s var(--ease); }
+@keyframes landed-text { from { opacity: 0; translate: 0 6px; } }
+
+/* A tick that draws itself when something is really finished. pathLength on the path is 1. */
+.tick path { stroke-dasharray: 1; animation: draw .45s var(--ease) both .1s; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.skeleton { animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .5; } }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --meter: 0ms; }
+  ::view-transition-group(*) { animation: none; }
+  ::view-transition-new(screen), .landed-text { animation: fade var(--fast) ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  .menu:not(:popover-open), .toast:not(:popover-open) { translate: none; }
+  dialog:not([open]) { scale: none; }
+  @starting-style {
+    .menu:popover-open, .toast:popover-open, .dock { translate: none; }
+    dialog[open] { scale: none; }
+  }
+  .btn:active { scale: none; }
+  .tick path, .skeleton, .crumb .icon:last-child { animation: none; transition: none; }
+  .spin { animation-duration: 3s; }
+}

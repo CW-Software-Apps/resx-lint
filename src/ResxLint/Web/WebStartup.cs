@@ -31,9 +31,11 @@ class WebStartup
         // No CORS on purpose: the page is served from here, so no other origin needs access.
         app.Use(LocalRequestGuard.Invoke);
         app.UseDefaultFiles();
-        app.UseStaticFiles();
+        // The page is split in modules: without this, a browser could mix files of two versions after an update.
+        app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache" });
 
         var api = app.MapGroup("/api");
+        api.MapEditorEndpoints();
 
         api.MapPost("/lint/run", async (LintRequest req, IHubContext<LintHub> hub) =>
         {

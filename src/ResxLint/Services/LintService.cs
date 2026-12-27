@@ -41,6 +41,11 @@ class LintService
 
     public LintResult Run()
     {
+        lock (ResxWriter.Gate) return RunSteps();
+    }
+
+    LintResult RunSteps()
+    {
         Emit(1, 6, "Checking for duplicate keys...");
         Step1_Duplicates();
         Emit(2, 6, "Checking for case-only duplicate keys...");
@@ -378,6 +383,11 @@ class LintService
 
     public static ResxTranslationData LoadTranslationData(string resxFile)
     {
+        lock (ResxWriter.Gate) return ReadTranslationData(resxFile);
+    }
+
+    static ResxTranslationData ReadTranslationData(string resxFile)
+    {
         var resxDir = Path.GetDirectoryName(Path.GetFullPath(resxFile))!;
         var resxBaseName = Path.GetFileNameWithoutExtension(resxFile);
         var baseData = LoadResxData(resxFile);
@@ -429,46 +439,21 @@ class LintService
         );
     }
 
+    /// <summary>Writes edited texts to one language file. A null value removes the entry (used to undo).</summary>
     public static void SaveTranslation(SaveTranslationRequest req)
     {
-        var resxDir = Path.GetDirectoryName(Path.GetFullPath(req.ResxFile))!;
-        var resxBaseName = Path.GetFileNameWithoutExtension(req.ResxFile);
+        var baseFile = Path.GetFullPath(req.ResxFile);
+        if (!baseFile.EndsWith(".resx", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Only .resx files can be changed.");
+        // Looked up among the existing files, so a crafted language code can never point to another folder.
+        var target = req.Language == "base"
+            ? baseFile
+            : Directory.GetFiles(Path.GetDirectoryName(baseFile)!, $"{Path.GetFileNameWithoutExtension(baseFile)}.*.resx")
+                .FirstOrDefault(f => Path.GetFileName(f).Equals($"{Path.GetFileNameWithoutExtension(baseFile)}.{req.Language}.resx", StringComparison.OrdinalIgnoreCase))
+              ?? throw new ArgumentException($"There is no .resx file for the language '{req.Language}'.");
 
-        string targetFile;
-        if (req.Language == "base")
-            targetFile = req.ResxFile;
-        else
-            targetFile = Path.Combine(resxDir, $"{resxBaseName}.{req.Language}.resx");
-
-        var doc = XDocument.Load(targetFile);
-        var root = doc.Root!;
-
-        foreach (var (key, value) in req.Updates)
-        {
-            var dataEl = root.Elements("data")
-                .FirstOrDefault(d => d.Attribute("name")?.Value == key);
-
-            if (dataEl != null)
-            {
-                var valueEl = dataEl.Element("value");
-                if (valueEl != null)
-                    valueEl.Value = EscapeXmlValue(value);
-                else
-                    dataEl.Add(new XElement("value", EscapeXmlValue(value)));
-            }
-            else
-            {
-                root.Add(new XElement("data",
-                    new XAttribute("name", key),
-                    new XAttribute(XNamespace.Xml + "space", "preserve"),
-                    new XElement("value", EscapeXmlValue(value))));
-            }
-        }
-
-        doc.Save(targetFile);
+        lock (ResxWriter.Gate) ResxWriter.SetEntries(target, req.Updates);
     }
-
-    static string EscapeXmlValue(string value) => value;
 
     static Dictionary<string, string> LoadResxData(string path)
     {

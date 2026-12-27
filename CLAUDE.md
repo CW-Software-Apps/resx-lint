@@ -50,7 +50,7 @@ Everything lives under `src/ResxLint/`:
 
 - **`Services/KeyUsageScanner.cs`** — the only place that knows how source code reaches a key. `Scan` is strict and is used to report missing keys; `FindMentions` is loose and is used before deleting one.
 
-- **`Services/ResxWriter.cs`** — the only place that adds or de-duplicates `.resx` entries. It edits the file as text (keeping line endings, BOM and formatting), escapes values, and refuses to write invalid XML.
+- **`Services/ResxWriter.cs`** — the only place that adds, changes, removes or de-duplicates `.resx` entries. It edits the file as text (keeping line endings, BOM and formatting), escapes values, and refuses to write invalid XML.
 
 - **`Web/LocalRequestGuard.cs`** — rejects API calls that do not come from the tool's own page (Host, Origin and Sec-Fetch-Site). Do not add CORS: the page is served from the same origin.
 
@@ -68,7 +68,9 @@ Everything lives under `src/ResxLint/`:
 
 - **`Services/RemoveKeyService.cs`** — implements `remove-key`: deletes one *exact* key (case-insensitive only as a lookup convenience — refuses if more than one case-variant matches) from every `.resx` + `Designer.cs`. Optional `--project-dir` runs a live-usage safety check before deleting.
 
-- **`wwwroot/`** — the web UI is a single static `index.html` (no separate frontend build step/bundler) plus a vendored `signalr.min.js`. Edit it directly; there is no npm/vite pipeline to run.
+- **`Web/EditorEndpoints.cs`** — endpoints only the editor uses: folder picker (`Services/FolderBrowser.cs`), places that use each key (`KeyUsageScanner.UsagesByKey`), new language file (`Services/LanguageFileService.cs`) and new key (`AddKeyService`).
+
+- **`wwwroot/`** — the web UI: `index.html` (frame only), `css/` (`tokens.css` is the only file with colors) and native ES modules in `js/`. No bundler, no npm. `store.js` holds the data and all saving, `tasks.js` the actions shared by screens (save, translate, new key), `router.js` changes screens, and `js/screens/` has one module per screen. Never redraw a field the user is typing in; escape every value put into HTML with `esc` from `ui.js`. Files are served with `no-cache`, so a tool update never mixes old and new modules.
 
 ## Key conventions
 
@@ -82,7 +84,7 @@ Everything lives under `src/ResxLint/`:
 This project uses `/impeccable` (the Impeccable design skill) for all UI/UX work. Design decisions live in two root files:
 
 - **`PRODUCT.md`** — register (`product`), platform (`web`), two-audience strategy (CLI devs + web UI translators), brand personality, anti-references, design principles
-- **`DESIGN.md`** — cyan-teal accent (OKLCH), dark-default theme, Inter + JetBrains Mono, radius/shadow/motion tokens
+- **`DESIGN.md`** — cyan-teal accent, light and dark themes that follow the system, Inter + JetBrains Mono, radius/shadow/motion tokens
 
 Always read both files before making UI changes. `/impeccable live` is configured for in-browser iteration on `wwwroot/index.html`.
 
