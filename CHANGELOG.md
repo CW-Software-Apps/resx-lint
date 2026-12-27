@@ -4,6 +4,9 @@ All notable changes to resx-lint. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Internal
+- Releases use NuGet Trusted Publishing instead of a stored API key, which had expired, and can be started again by hand. `publish.yml`
+
 ## [2.5.0] - 2026-12-27
 
 ### Added

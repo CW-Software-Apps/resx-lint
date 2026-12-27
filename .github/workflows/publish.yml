@@ -4,10 +4,15 @@ on:
   push:
     tags:
       - 'v*'
+  # Publishes the version in ResxLint.csproj again after a failed run. A version already on NuGet is skipped.
+  workflow_dispatch:
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets NuGet confirm that this workflow is the one asking (Trusted Publishing)
     steps:
       - uses: actions/checkout@v4
 
@@ -26,5 +31,13 @@ jobs:
       - name: Pack
         run: dotnet pack src/ResxLint/ResxLint.csproj --configuration Release --no-build -o ./nupkg
 
+      # No stored key: NuGet gives one that lasts an hour to the repository and workflow file registered at
+      # https://www.nuget.org/account/trustedpublishing. Renaming this file requires changing it there too.
+      - name: Log in to NuGet
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: CezarWagenheimer # NuGet profile name that owns the package
+
       - name: Push to NuGet
-        run: dotnet nuget push ./nupkg/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push ./nupkg/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

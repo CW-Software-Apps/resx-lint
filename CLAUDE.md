@@ -28,7 +28,7 @@ dotnet pack src/ResxLint/ResxLint.csproj --configuration Release --no-build -o .
 
 Tests (xUnit) run the real engine on temporary folders through the `TempProject` helper; nothing is mocked. Write the failing test first, and use `--what-if` to try a change on a real project. CI runs them on every push and pull request to `master`.
 
-Publishing to NuGet happens automatically via `.github/workflows/publish.yml` when a `v*` tag is pushed (runs the tests first; requires the `NUGET_API_KEY` secret). Bump `<Version>` in `ResxLint.csproj` and close the `[Unreleased]` section of `CHANGELOG.md` before tagging.
+Publishing to NuGet happens automatically via `.github/workflows/publish.yml` when a `v*` tag is pushed (runs the tests first; NuGet Trusted Publishing, no stored key; the policy on nuget.org names this repository and `publish.yml`). Bump `<Version>` in `ResxLint.csproj` and close the `[Unreleased]` section of `CHANGELOG.md` before tagging.
 
 ## Architecture
 
